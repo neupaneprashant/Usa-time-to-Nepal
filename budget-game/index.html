@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sealed Budget Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE party game for two, playful but tidy
+   IDEA two kraft pay envelopes on a table, each sealed with wax once its budget is glimpsed
+   PICTURE the pair of envelopes, drawn large; the open one shows the figure and a draining fuse
+   COLOUR white table, kraft #d6a35c envelopes, black ink, wax red #c8102e accent
+   TYPE Archivo wide 800 for figures + Archivo text
+   LAYOUT title row with controls; envelopes side by side, reveal bar below; phone stacks envelopes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#141210,#f3eee6);--soft:light-dark(#6b6157,#b3a999);--line:light-dark(#e4ddd2,#2e2a25);--kraft:light-dark(#d6a35c,#9c6f33);--kraft2:light-dark(#c48f45,#835b27);--kraftIn:light-dark(#f4e3c5,#2a2118);--wax:#c8102e;--wax2:#8e0b20;--panel:light-dark(#f7f3ec,#1b1916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-stretch:112%;font-weight:800;margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--soft);max-width:52ch}
+.round{font-weight:700;font-stretch:112%;white-space:nowrap}
+.table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,36px);margin-top:28px}
+.env{position:relative;border-radius:14px;background:linear-gradient(160deg,var(--kraft),var(--kraft2));padding:18px;min-height:340px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;box-shadow:0 10px 0 -4px color-mix(in srgb,var(--kraft2) 55%,transparent)}
+.env::before{content:"";position:absolute;inset:0;border-radius:14px;background:linear-gradient(to bottom right,transparent 49.6%,rgba(0,0,0,.08) 50%,transparent 50.4%),linear-gradient(to bottom left,transparent 49.6%,rgba(0,0,0,.08) 50%,transparent 50.4%);pointer-events:none}
+.top{display:flex;align-items:center;gap:10px;position:relative}
+.name{flex:1;font:700 18px/1.2 Archivo,sans-serif;font-stretch:110%;background:transparent;border:0;border-bottom:2px dashed rgba(0,0,0,.25);color:#1d150b;padding:6px 2px;min-height:44px}
+.name:focus{outline:none;border-bottom-color:#1d150b}
+.state{font-size:13px;font-weight:600;background:rgba(255,255,255,.55);color:#1d150b;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.face{position:relative;background:var(--kraftIn);border-radius:10px;display:grid;place-items:center;text-align:center;padding:18px 12px;overflow:hidden;min-height:180px}
+.fig{font-size:clamp(34px,6vw,60px);font-weight:900;font-stretch:118%;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{color:var(--soft);font-size:15px;margin-top:6px}
+.fuse{position:absolute;left:0;bottom:0;height:8px;background:var(--wax);width:100%;transform-origin:left}
+.fuse.run{animation:fuse 3s linear forwards}
+@keyframes fuse{to{transform:scaleX(0)}}
+.secs{position:absolute;top:10px;right:12px;font-weight:800;font-size:15px;color:var(--wax)}
+.seal{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8334d,var(--wax) 45%,var(--wax2));display:grid;place-items:center;color:#fff3f0;font:900 34px/1 Archivo,sans-serif;font-stretch:120%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 4px 0 rgba(0,0,0,.15);border:4px solid color-mix(in srgb,var(--wax2) 70%,#000)}
+.blank{width:96px;height:96px;border-radius:50%;border:3px dashed color-mix(in srgb,var(--soft) 60%,transparent);display:grid;place-items:center;color:var(--soft);font-weight:700}
+.guess{display:flex;gap:8px;align-items:center;position:relative}
+.guess label{font-size:14px;font-weight:600;color:#1d150b;white-space:nowrap}
+.guess input{flex:1;font:16px Archivo,sans-serif;min-height:44px;border-radius:8px;border:2px solid rgba(0,0,0,.25);background:rgba(255,255,255,.75);color:#1d150b;padding:0 10px;width:100%}
+.guess input:disabled{opacity:.55}
+button{font:700 16px/1 Archivo,sans-serif;font-stretch:108%;min-height:48px;padding:0 20px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--wax);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.roll{background:#1d150b;color:#fbeed6;border-color:#1d150b;width:100%;position:relative}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.bar p{margin:0;color:var(--soft);flex:1 1 260px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.show{background:var(--wax);color:#fff;border-color:var(--wax)}
+.result{margin-top:14px;font-weight:600;min-height:1.55em}
+.diff{display:block;font-size:15px;color:var(--soft);margin-top:6px;font-weight:600}
+.win{display:inline-block;margin-top:8px;background:#1d150b;color:#fbeed6;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+h2{font-size:22px;font-stretch:110%;font-weight:800;margin:0 0 12px;letter-spacing:-.01em}
+.lower{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;margin-top:36px}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.set label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.set input,.set select{font:16px Archivo,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--soft);font-size:15px}
+@media(max-width:600px){.table{grid-template-columns:minmax(0,1fr)}.env{min-height:0}.face{min-height:150px}.lower{grid-template-columns:minmax(0,1fr)}.bar{position:sticky;bottom:0;z-index:2}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.fuse.run{animation-duration:3s}button:hover:not(:disabled),button:active:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <header>
+    <div>
+      <h1>Sealed budget</h1>
+      <p class="sub">Each player rolls a secret budget and sees it for 3 seconds. Then it is sealed until someone presses Show.</p>
+    </div>
+    <div class="round" id="roundLbl">Round 1</div>
+  </header>
+
+  <section class="table" id="table" aria-label="Players"></section>
+
+  <div class="bar">
+    <p id="status">Player 1, roll when only you are looking.</p>
+    <div class="acts">
+      <button class="show" id="showBtn" type="button" disabled>Show budgets</button>
+      <button id="nextBtn" type="button">New round</button>
+    </div>
+  </div>
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <div class="lower">
+    <section>
+      <h2>Past rounds</h2>
+      <div class="scroll" id="hist"></div>
+    </section>
+    <section>
+      <h2>Budget range</h2>
+      <div class="set">
+        <label for="cur">Currency
+          <select id="cur">
+            <option value="$">US dollar ($)</option>
+            <option value="Rs ">Nepali rupee (Rs)</option>
+            <option value="₹">Indian rupee (₹)</option>
+            <option value="€">Euro (€)</option>
+            <option value="£">Pound (£)</option>
+          </select>
+        </label>
+        <label for="step">Round to
+          <select id="step">
+            <option value="1">1</option>
+            <option value="10">10</option>
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="500">500</option>
+            <option value="1000">1,000</option>
+          </select>
+        </label>
+        <label for="min">Lowest
+          <input id="min" type="number" inputmode="numeric" min="0" value="1000">
+        </label>
+        <label for="max">Highest
+          <input id="max" type="number" inputmode="numeric" min="0" value="10000">
+        </label>
+      </div>
+      <p class="note" id="rangeNote">Changes apply from the next roll.</p>
+    </section>
+  </div>
+</div></main>
+
+<script>
+{
+const FLASH = 3000;
+let S;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const fresh = () => ({
+  round: 1,
+  names: ['Player 1', 'Player 2'],
+  cur: '$', step: 100, min: 1000, max: 10000,
+  players: [{amt:null, guess:''}, {amt:null, guess:''}],
+  shown: false,
+  hist: [
+    {r:'Sample', a:4200, b:7800, cur:'$', names:['Asha','Ben']},
+    {r:'Sample', a:9100, b:2300, cur:'$', names:['Asha','Ben']}
+  ]
+});
+
+let peek = -1, timer = null, tick = null, left = 0;
+
+const fmt = (n, cur) => (cur ?? S.cur) + Number(n).toLocaleString('en-US');
+
+function rand(min, max, step) {
+  const lo = Math.ceil(min / step), hi = Math.floor(max / step);
+  if (hi < lo) return Math.round(min);
+  const span = hi - lo + 1;
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return (lo + (buf[0] % span)) * step;
+}
+
+function envHTML(i) {
+  const p = S.players[i], nm = S.names[i];
+  const initial = (nm.trim()[0] || String(i + 1)).toUpperCase();
+  let state, face;
+  if (S.shown && p.amt != null) {
+    state = 'Revealed';
+    face = `<div><div class="fig">${esc(fmt(p.amt))}</div>${guessLine(i)}</div>`;
+  } else if (peek === i) {
+    state = 'Look now';
+    face = `<div class="secs" id="secs">${left}s</div><div><div class="fig">${esc(fmt(p.amt))}</div><div class="hint">Memorise it. Sealing soon.</div></div><div class="fuse run"></div>`;
+  } else if (p.amt != null) {
+    state = 'Sealed';
+    face = `<div><div class="seal" aria-hidden="true">${esc(initial)}</div><div class="hint">Budget locked away</div></div>`;
+  } else {
+    state = 'Empty';
+    face = `<div><div class="blank" aria-hidden="true">?</div><div class="hint">No budget yet</div></div>`;
+  }
+  const canRoll = p.amt == null && peek === -1 && !S.shown;
+  return `<article class="env">
+    <div class="top">
+      <input class="name" id="name${i}" value="${esc(nm)}" aria-label="Player ${i+1} name" maxlength="24">
+      <span class="state">${state}</span>
+    </div>
+    <div class="face">${face}</div>
+    <div>
+      <div class="guess" style="margin-bottom:10px">
+        <label for="guess${i}">Guess</label>
+        <input id="guess${i}" type="number" inputmode="numeric" placeholder="What was your budget?" value="${esc(p.guess)}" ${p.amt == null || S.shown || peek === i ? 'disabled' : ''}>
+      </div>
+      <button class="roll" id="roll${i}" type="button" ${canRoll ? '' : 'disabled'}>${p.amt == null ? 'Roll budget' : 'Already rolled'}</button>
+    </div>
+  </article>`;
+}
+
+function guessLine(i) {
+  const p = S.players[i];
+  if (p.guess === '' || isNaN(+p.guess)) return '<span class="diff">No guess entered</span>';
+  const d = Math.abs(+p.guess - p.amt);
+  return `<span class="diff">Guessed ${esc(fmt(+p.guess))} · ${d === 0 ? 'exact!' : 'off by ' + esc(fmt(d))}</span>`;
+}
+
+function render() {
+  $('table').innerHTML = [0, 1].map(envHTML).join('');
+  $('roundLbl').textContent = 'Round ' + S.round;
+  const rolled = S.players.filter(p => p.amt != null).length;
+  $('showBtn').disabled = S.shown || rolled === 0 || peek !== -1;
+  $('status').textContent =
+    peek !== -1 ? `${S.names[peek]} is looking. Everyone else, eyes away.` :
+    S.shown ? 'Budgets are out. Start a new round to play again.' :
+    rolled === 0 ? `${S.names[0]}, roll when only you are looking.` :
+    rolled === 1 ? `Hand over. ${S.names[S.players[0].amt == null ? 0 : 1]}, your turn to roll.` :
+    'Both budgets are sealed. Enter guesses, then press Show.';
+  renderResult();
+  renderHist();
+  ['cur','step','min','max'].forEach(k => { if (document.activeElement !== $(k)) $(k).value = S[k]; });
+}
+
+function renderResult() {
+  const r = $('result');
+  if (!S.shown) { r.innerHTML = ''; return; }
+  const [a, b] = S.players;
+  if (a.amt == null || b.amt == null) { r.textContent = 'Only one budget was rolled this round.'; return; }
+  const ga = a.guess !== '' ? Math.abs(+a.guess - a.amt) : null;
+  const gb = b.guess !== '' ? Math.abs(+b.guess - b.amt) : null;
+  let msg = `${S.names[0]} had ${fmt(a.amt)}, ${S.names[1]} had ${fmt(b.amt)}. `;
+  msg += a.amt === b.amt ? 'Same budget!' : `${a.amt > b.amt ? S.names[0] : S.names[1]} had ${fmt(Math.abs(a.amt - b.amt))} more.`;
+  let win = '';
+  if (ga != null && gb != null) win = ga === gb ? 'Guesses tied' : `Closest guess: ${ga < gb ? S.names[0] : S.names[1]}`;
+  r.innerHTML = esc(msg) + (win ? ` <span class="win">${esc(win)}</span>` : '');
+}
+
+function renderHist() {
+  if (!S.hist.length) { $('hist').innerHTML = '<p class="empty">Finished rounds appear here.</p>'; return; }
+  const rows = S.hist.slice().reverse().map(h => `<tr><td>${esc(h.r)}</td><td>${esc(h.names[0])}</td><td class="n">${esc(fmt(h.a, h.cur))}</td><td>${esc(h.names[1])}</td><td class="n">${esc(fmt(h.b, h.cur))}</td></tr>`).join('');
+  const sample = S.hist.some(h => h.r === 'Sample') ? '<p class="note">Sample rows are examples and clear on your first finished round.</p>' : '';
+  $('hist').innerHTML = `<table><thead><tr><th>Round</th><th>Player</th><th class="n">Budget</th><th>Player</th><th class="n">Budget</th></tr></thead><tbody>${rows}</tbody></table>${sample}`;
+}
+
+function roll(i) {
+  if (S.players[i].amt != null || peek !== -1 || S.shown) return;
+  const lo = Math.min(S.min, S.max), hi = Math.max(S.min, S.max);
+  S.players[i].amt = rand(lo, hi, S.step);
+  peek = i; left = FLASH / 1000;
+  render();
+  tick = setInterval(() => { left--; const s = $('secs'); if (s && left > 0) s.textContent = left + 's'; }, 1000);
+  timer = setTimeout(() => { clearInterval(tick); peek = -1; render(); }, FLASH);
+}
+
+function show() {
+  if (peek !== -1) return;
+  S.shown = true;
+  const [a, b] = S.players;
+  if (a.amt != null && b.amt != null) {
+    S.hist = S.hist.filter(h => h.r !== 'Sample');
+    S.hist.push({r: S.round, a: a.amt, b: b.amt, cur: S.cur, names: [...S.names]});
+    if (S.hist.length > 50) S.hist.shift();
+  }
+  render();
+}
+
+function next() {
+  clearTimeout(timer); clearInterval(tick); peek = -1;
+  if (S.players.some(p => p.amt != null)) S.round++;
+  S.players = [{amt:null, guess:''}, {amt:null, guess:''}];
+  S.shown = false;
+  render();
+}
+
+function start(data) {
+  S = Object.assign(fresh(), data || {});
+  if (!Array.isArray(S.players) || S.players.length !== 2) S.players = fresh().players;
+  render();
+}
+
+$('table').addEventListener('click', e => {
+  const b = e.target.closest('button.roll');
+  if (b) roll(+b.id.slice(4));
+});
+$('table').addEventListener('input', e => {
+  const t = e.target;
+  if (t.id.startsWith('name')) {
+    S.names[+t.id.slice(4)] = t.value || `Player ${+t.id.slice(4) + 1}`;
+    $('status').textContent = $('status').textContent;
+  } else if (t.id.startsWith('guess')) {
+    S.players[+t.id.slice(5)].guess = t.value;
+  }
+});
+$('table').addEventListener('change', e => { if (e.target.id.startsWith('name')) render(); });
+$('showBtn').addEventListener('click', show);
+$('nextBtn').addEventListener('click', next);
+['cur','step','min','max'].forEach(k => $(k).addEventListener('change', () => {
+  const v = $(k).value;
+  if (k === 'cur') S.cur = v;
+  else if (v !== '' && +v >= 0) S[k] = Math.round(+v);
+  $('rangeNote').textContent = `Budgets will land between ${fmt(Math.min(S.min, S.max))} and ${fmt(Math.max(S.min, S.max))}, rounded to ${Number(S.step).toLocaleString('en-US')}.`;
+  render();
+}));
+
+window.claude?.hot?.snapshot?.(() => ({...S, players: S.players.map(p => ({...p}))}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
